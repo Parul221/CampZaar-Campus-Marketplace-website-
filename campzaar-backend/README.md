@@ -1,0 +1,64 @@
+# CampZaar backend
+
+Express API and WebSocket server backed by MongoDB. Configure MongoDB Atlas (or another reachable MongoDB deployment) before starting the server.
+
+## Local development
+
+Requirements: Node.js 20.19+ and npm.
+
+1. Copy `.env.example` to `.env`.
+2. Set `MONGO_URI` to your MongoDB connection string and replace `JWT_SECRET` with a private random value.
+3. Set `FRONTEND_URL=http://localhost:3000`.
+4. Run:
+
+```powershell
+npm install
+npm run dev
+```
+
+The API listens on port `4000` by default. `GET /health` checks server availability; the process only starts listening after MongoDB connects.
+
+## MongoDB Atlas setup
+
+1. Create a MongoDB Atlas project and cluster.
+2. Create a database user with access to the CampZaar database.
+3. Configure Atlas Network Access for the backend host. For local development, allow your current public IP; avoid opening access to every IP unless the hosting provider requires it and you understand the risk.
+4. Copy the application connection string into `MONGO_URI`. URL-encode special characters in the database user's password.
+5. Keep the connection string and signing secret in the hosting provider's secret/environment settings, never in source control.
+
+MongoDB stores users, listings, listing likes, startups, startup upvotes, reviews, conversations, and messages. The previous local SQLite file is no longer used and is not automatically migrated; export/import any data you need to keep before removing it.
+
+## Deploying the API
+
+On a Node hosting provider (for example Render or Railway), configure:
+
+- Root directory: `campzaar-backend`
+- Build command: `npm install`
+- Start command: `npm start`
+- `MONGO_URI`: Atlas connection string
+- `JWT_SECRET`: a unique, long, randomly generated secret
+- `FRONTEND_URL`: exact deployed frontend origin (no path), such as `https://campzaar.example`
+- `NODE_ENV`: `production`
+
+The server uses the host-provided `PORT`, enables CORS only for the configured frontend origin(s), and serves WebSockets at `/ws`. Use the HTTPS/WSS URLs provided by your host.
+
+## Deploying the frontend
+
+Set these variables in the frontend host's **build-time** environment:
+
+- `REACT_APP_API_URL=https://<your-api-host>/api`
+- `REACT_APP_WS_URL=wss://<your-api-host>/ws`
+
+Build the `campzaar-frontend` app with `npm install` and `npm run build`. After changing these values, trigger a new frontend build because Create React App embeds them at build time.
+
+## API
+
+- `/api/auth`: register, login, current user, profile updates
+- `/api/listings`: search, pagination, listing CRUD, and likes
+- `/api/conversations`: conversations and messages (HTTP fallback)
+- `/api/rentals`: date availability and renter/owner booking requests
+- `/api/users`: public profile and reviews
+- `/api/startups`: startup directory, submissions, and upvotes
+- `/ws`: authenticated real-time chat
+
+All protected HTTP requests use `Authorization: Bearer <token>`. Set `FRONTEND_URL` to a comma-separated list if the deployment uses more than one trusted frontend origin.

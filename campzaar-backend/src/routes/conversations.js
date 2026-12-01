@@ -1,0 +1,108 @@
+const express = require("express");
+const { v4: uuid } = require("uuid");
+const { Conversation, Listing, Message, User } = require("../db/schema");
+const serialize = require("../db/serialize");
+const { auth } = require("../middleware/auth");
+const asyncHandler = require("../middleware/asyncHandler");
+const { broadcast } = require("../websocket/wsServer");
+
+const router = express.Router();
+const safeUser = async (id) => serialize(
+  await User.findOne({ id }).select("id username full_name avatar_url college").lean()
+);
+const listingSummary = async (id) => {
+  if (!id) return null;
+  const listing = await Listing.findOne({ id }).select("id title price images").lean();
+  return serialize(listing);
+};
+const isParticipant = (conversation, userId) =>
+  conversation.buyer_id === userId || conversation.seller_id === userId;
+
+router.get("/", auth, asyncHandler(async (req, res) => {
+  const conversations = await Conversation.find({
+    $or: [{ buyer_id: req.user.id }, { seller_id: req.user.id }],
+  }).sort({ updated_at: -1, created_at: -1 }).lean();
+  const enriched = await Promise.all(conversations.map(async (conversation) => {
+    const [lastMessage, unreadCount, otherUser, listing] = await Promise.all([
+      Message.findOne({ conversation_id: conversation.id }).sort({ created_at: -1 }).lean(),
+      Message.countDocuments({ conversation_id: conversation.id, sender_id: { $ne: req.user.id }, read: false }),
+      safeUser(conversation.buyer_id === req.user.id ? conversation.seller_id : conversation.buyer_id),
+      listingSummary(conversation.listing_id),
+    ]);
+    return {
+      ...serialize(conversation),
+      last_message: lastMessage?.text || null,
+      last_message_at: lastMessage?.created_at || null,
+      unread_count: unreadCount,
+      other_user: otherUser,
+      listing,
+    };
+  }));
+  res.json(enriched);
+}));
+
+router.get("/:id/messages", auth, asyncHandler(async (req, res) => {
+  const conversation = await Conversation.findOne({ id: req.params.id }).lean();
+  if (!conversation) return res.status(404).json({ error: "Conversation not found" });
+  if (!isParticipant(conversation, req.user.id)) return res.status(403).json({ error: "Forbidden" });
+
+  await Message.updateMany(
+    { conversation_id: req.params.id, sender_id: { $ne: req.user.id }, read: false },
+    { $set: { read: true } }
+  );
+  const messages = await Message.find({ conversation_id: req.params.id }).sort({ created_at: 1 }).lean();
+  res.json(await Promise.all(messages.map(async (message) => ({
+    ...serialize(message),
+    sender: await safeUser(message.sender_id),
+  }))));
+}));
+
+router.post("/", auth, asyncHandler(async (req, res) => {
+  const { listing_id, seller_id } = req.body;
+  if (typeof seller_id !== "string" || !seller_id) return res.status(400).json({ error: "seller_id is required" });
+  if (seller_id === req.user.id) return res.status(400).json({ error: "Cannot message yourself" });
+  if (!(await User.exists({ id: seller_id }))) return res.status(404).json({ error: "Seller not found" });
+  if (listing_id) {
+    const listing = await Listing.findOne({ id: listing_id, seller_id, status: "active" }).lean();
+    if (!listing) return res.status(404).json({ error: "Active listing not found for this seller" });
+  }
+
+  const filter = { buyer_id: req.user.id, seller_id, listing_id: listing_id || null };
+  let conversation = await Conversation.findOne(filter);
+  if (!conversation) {
+    try {
+      conversation = await Conversation.create({ id: uuid(), ...filter });
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      conversation = await Conversation.findOne(filter);
+    }
+  }
+  res.json({
+    ...serialize(conversation),
+    other_user: await safeUser(seller_id),
+    listing: await listingSummary(conversation.listing_id),
+  });
+}));
+
+router.post("/:id/messages", auth, asyncHandler(async (req, res) => {
+  const { text } = req.body;
+  if (typeof text !== "string" || !text.trim()) return res.status(400).json({ error: "Message text is required" });
+  if (text.trim().length > 4000) return res.status(400).json({ error: "Message is too long" });
+
+  const conversation = await Conversation.findOne({ id: req.params.id }).lean();
+  if (!conversation) return res.status(404).json({ error: "Conversation not found" });
+  if (!isParticipant(conversation, req.user.id)) return res.status(403).json({ error: "Forbidden" });
+
+  const message = await Message.create({
+    id: uuid(),
+    conversation_id: req.params.id,
+    sender_id: req.user.id,
+    text: text.trim(),
+  });
+  await Conversation.updateOne({ id: req.params.id }, { $set: { updated_at: new Date() } });
+  const result = { ...serialize(message), sender: await safeUser(req.user.id) };
+  broadcast([conversation.buyer_id, conversation.seller_id], { type: "new_message", data: result });
+  res.status(201).json(result);
+}));
+
+module.exports = router;
