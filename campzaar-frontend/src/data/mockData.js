@@ -7,6 +7,7 @@ export const categories = [
   { id: 'transport', label: 'Transport', icon: '🛵', color: '#f97316' },
   { id: 'furniture', label: 'Furniture', icon: '🪑', color: '#06b6d4' },
   { id: 'clothing', label: 'Clothing', icon: '👕', color: '#10b981' },
+  { id: 'other', label: 'Other', icon: '🧩', color: '#8b5cf6' },
   { id: 'startups', label: 'Startups', icon: '🚀', color: '#f59e0b' },
 ];
 

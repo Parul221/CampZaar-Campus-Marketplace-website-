@@ -4,6 +4,7 @@ import { Heart, MessageCircle, Share2, Shield, Star, MapPin, Eye, ChevronLeft, C
 import { api } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 import ListingCard from '../components/shared/ListingCard';
+import { categories } from '../data/mockData';
 import './ProductPage.css';
 
 export default function ProductPage() {
@@ -91,6 +92,7 @@ export default function ProductPage() {
   ];
   const discount = product.original_price
     ? Math.round((1 - product.price / product.original_price) * 100) : null;
+  const categoryLabel = categories.find(category => category.id === product.category)?.label || product.category;
 
   return (
     <div className="product-page">
@@ -120,7 +122,7 @@ export default function ProductPage() {
           <div className="product-info">
             <div className="product-header">
               <div className="product-condition">{product.condition}</div>
-              <div className="product-category">{product.category}</div>
+              <div className="product-category">{categoryLabel}</div>
             </div>
 
             <h1 className="product-title">{product.title}</h1>
