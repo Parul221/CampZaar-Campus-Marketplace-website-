@@ -7,8 +7,9 @@ function getToken() {
   return localStorage.getItem('cz_token');
 }
 
-async function request(method, path, body, requiresAuth = true) {
-  const headers = { 'Content-Type': 'application/json' };
+async function request(method, path, body, requiresAuth = true, signal) {
+  const headers = {};
+  if (body) headers['Content-Type'] = 'application/json';
   if (requiresAuth || getToken()) {
     const t = getToken();
     if (t) headers['Authorization'] = `Bearer ${t}`;
@@ -18,6 +19,7 @@ async function request(method, path, body, requiresAuth = true) {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
+    signal,
   });
 
   const contentType = res.headers.get('content-type') || '';
@@ -40,9 +42,9 @@ export const api = {
   updateProfile: (body) => request('PUT', '/auth/profile', body),
 
   // Listings
-  getListings: (params = {}) => {
+  getListings: (params = {}, options = {}) => {
     const q = new URLSearchParams(params).toString();
-    return request('GET', `/listings${q ? '?' + q : ''}`, null, false);
+    return request('GET', `/listings${q ? '?' + q : ''}`, null, false, options.signal);
   },
   getListing: (id) => request('GET', `/listings/${id}`, null, false),
   createListing: (body) => request('POST', '/listings', body),

@@ -84,14 +84,17 @@ const conversationSchema = new mongoose.Schema({
   status: { type: String, enum: ["open", "closed"], default: "open" },
 }, timestamps);
 conversationSchema.index({ listing_id: 1, buyer_id: 1, seller_id: 1 }, { unique: true });
+conversationSchema.index({ buyer_id: 1, updated_at: -1, created_at: -1 });
+conversationSchema.index({ seller_id: 1, updated_at: -1, created_at: -1 });
 
 const messageSchema = new mongoose.Schema({
   id: idField(),
-  conversation_id: { type: String, required: true, index: true },
+  conversation_id: { type: String, required: true },
   sender_id: { type: String, required: true },
   text: { type: String, required: true, trim: true },
   read: { type: Boolean, default: false },
 }, timestamps);
+messageSchema.index({ conversation_id: 1, created_at: -1 });
 
 const rentalBookingSchema = new mongoose.Schema({
   id: idField(),

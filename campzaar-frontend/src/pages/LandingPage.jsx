@@ -18,6 +18,7 @@ export default function LandingPage() {
   const [listings, setListings] = useState([]);
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [heroLoaded, setHeroLoaded] = useState(false);
   const [listingCount, setListingCount] = useState(0);
@@ -25,18 +26,29 @@ export default function LandingPage() {
   useEffect(() => { setTimeout(() => setHeroLoaded(true), 100); }, []);
 
   useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearchQuery(searchQuery.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
     const params = { limit: 8, sort: 'newest' };
     if (activeCategory !== 'all') params.category = activeCategory;
-    if (searchQuery) params.q = searchQuery;
-    api.getListings(params)
+    if (debouncedSearchQuery) params.q = debouncedSearchQuery;
+    api.getListings(params, { signal: controller.signal })
       .then(d => {
         setListings(d.listings);
         setListingCount(d.total);
       })
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, [activeCategory, searchQuery]);
+      .catch(error => {
+        if (error.name !== 'AbortError') console.error(error);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [activeCategory, debouncedSearchQuery]);
 
   return (
     <div className="landing-page">
@@ -81,6 +93,8 @@ export default function LandingPage() {
                   className="hero-marketplace-art"
                   src="/campus-marketplace.svg"
                   alt="Animated showcase of books, headphones, and other campus marketplace listings"
+                  fetchPriority="high"
+                  decoding="async"
                 />
               </div>
               <div className="hero-float-card fc-1"><div className="fc-icon">📚</div><div><div className="fc-title">Books</div><div className="fc-sub">Browse listings</div></div></div>
