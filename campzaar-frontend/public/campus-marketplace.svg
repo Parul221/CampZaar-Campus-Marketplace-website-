@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480">
+  <defs>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#25172a"/>
+      <stop offset="1" stop-color="#77243e"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#fffaf7"/>
+      <stop offset="1" stop-color="#f0e9f1"/>
+    </linearGradient>
+    <linearGradient id="book" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ff815b"/>
+      <stop offset="1" stop-color="#f7447a"/>
+    </linearGradient>
+    <linearGradient id="pink" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ff704e"/>
+      <stop offset="1" stop-color="#f7447a"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#100b16" flood-opacity=".28"/>
+    </filter>
+    <filter id="blur">
+      <feGaussianBlur stdDeviation="32"/>
+    </filter>
+    <style>
+      .float-a { animation: float-a 3.8s ease-in-out infinite; }
+      .float-b { animation: float-b 4.4s ease-in-out infinite; }
+      .shine { animation: shine 4s ease-in-out infinite; }
+      @keyframes float-a { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-9px) } }
+      @keyframes float-b { 0%,100% { transform: translateY(0) } 50% { transform: translateY(8px) } }
+      @keyframes shine { 0%,100% { opacity: .2 } 50% { opacity: .65 } }
+      @media (prefers-reduced-motion: reduce) {
+        .float-a, .float-b, .shine { animation: none }
+      }
+    </style>
+  </defs>
+
+  <rect width="640" height="480" fill="url(#backdrop)"/>
+  <circle cx="520" cy="30" r="155" fill="#ff754e" opacity=".22" filter="url(#blur)"/>
+  <circle cx="80" cy="440" r="150" fill="#f7447a" opacity=".2" filter="url(#blur)"/>
+  <path d="M0 90H640M0 170H640M0 250H640M0 330H640M0 410H640M80 0V480M160 0V480M560 0V480" stroke="#fff" stroke-opacity=".035"/>
+
+  <text x="54" y="58" fill="#fff" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">CAMPZAAR  /  CAMPUS MARKETPLACE</text>
+  <circle cx="570" cy="53" r="6" fill="#37d6a0"/>
+  <text x="55" y="103" fill="#ff9875" font-family="Arial,sans-serif" font-size="11" font-weight="700" letter-spacing="2">FINDS NEAR YOU</text>
+  <text x="54" y="134" fill="#fff" font-family="Arial,sans-serif" font-size="25" font-weight="700">Good stuff. Better prices.</text>
+  <text x="55" y="156" fill="#d1c5d2" font-family="Arial,sans-serif" font-size="12">Pre-loved essentials from your campus community</text>
+
+  <g filter="url(#shadow)">
+    <rect x="54" y="179" width="532" height="247" rx="20" fill="url(#panel)"/>
+    <path d="M54 199a20 20 0 0 1 20-20h492a20 20 0 0 1 20 20v25H54z" fill="#eee7ec"/>
+    <circle cx="77" cy="202" r="4" fill="#ff704e"/>
+    <circle cx="92" cy="202" r="4" fill="#f7447a"/>
+    <circle cx="107" cy="202" r="4" fill="#ffbd58"/>
+    <text x="126" y="206" fill="#514651" font-family="Arial,sans-serif" font-size="11" font-weight="700">Fresh listings</text>
+    <text x="490" y="206" fill="#d64c67" font-family="Arial,sans-serif" font-size="9" font-weight="700">BROWSE ALL  ›</text>
+
+    <g>
+      <rect x="75" y="239" width="151" height="166" rx="13" fill="#fff"/>
+      <rect x="84" y="248" width="133" height="88" rx="10" fill="#ffe1ce"/>
+      <rect x="119" y="265" width="32" height="58" rx="4" fill="url(#book)"/>
+      <rect x="153" y="258" width="34" height="65" rx="4" fill="#554d85"/>
+      <path d="M126 275h18M160 269h19" stroke="#fff" stroke-opacity=".8" stroke-width="2"/>
+      <text x="88" y="356" fill="#342d38" font-family="Arial,sans-serif" font-size="12" font-weight="700">Study kit</text>
+      <text x="88" y="377" fill="#e24f67" font-family="Arial,sans-serif" font-size="14" font-weight="700">Rs 450</text>
+      <text x="88" y="394" fill="#89818c" font-family="Arial,sans-serif" font-size="10">Listed today</text>
+    </g>
+    <g>
+      <rect x="244" y="239" width="151" height="166" rx="13" fill="#fff"/>
+      <rect x="253" y="248" width="133" height="88" rx="10" fill="#dfe5fb"/>
+      <path d="M290 293a29 29 0 1 1 58 0" fill="none" stroke="#4b4d70" stroke-width="9" stroke-linecap="round"/>
+      <rect x="285" y="286" width="12" height="31" rx="6" fill="#4b4d70"/>
+      <rect x="341" y="286" width="12" height="31" rx="6" fill="#4b4d70"/>
+      <text x="257" y="356" fill="#342d38" font-family="Arial,sans-serif" font-size="12" font-weight="700">Headphones</text>
+      <text x="257" y="377" fill="#e24f67" font-family="Arial,sans-serif" font-size="14" font-weight="700">Rs 800</text>
+      <text x="257" y="394" fill="#89818c" font-family="Arial,sans-serif" font-size="10">Listed today</text>
+    </g>
+    <g>
+      <rect x="413" y="239" width="151" height="166" rx="13" fill="#fff"/>
+      <rect x="422" y="248" width="133" height="88" rx="10" fill="#dcefe4"/>
+      <rect x="463" y="263" width="53" height="60" rx="13" fill="#39745f"/>
+      <path d="M476 264a13 13 0 0 1 27 0" fill="none" stroke="#39745f" stroke-width="6"/>
+      <path d="M490 272v39" stroke="#bce8ce" stroke-width="2"/>
+      <text x="426" y="356" fill="#342d38" font-family="Arial,sans-serif" font-size="12" font-weight="700">Everyday carry</text>
+      <text x="426" y="377" fill="#e24f67" font-family="Arial,sans-serif" font-size="14" font-weight="700">Rs 620</text>
+      <text x="426" y="394" fill="#89818c" font-family="Arial,sans-serif" font-size="10">Listed today</text>
+    </g>
+  </g>
+
+  <g class="float-a" filter="url(#shadow)">
+    <rect x="396" y="221" width="169" height="57" rx="15" fill="#fff"/>
+    <circle cx="418" cy="249" r="12" fill="#e1f8ed"/>
+    <path d="m413 249 4 4 7-9" fill="none" stroke="#1eae7a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="439" y="244" fill="#89818c" font-family="Arial,sans-serif" font-size="8" font-weight="700" letter-spacing=".7">SOLD ON CAMPUS</text>
+    <text x="439" y="261" fill="#342d38" font-family="Arial,sans-serif" font-size="11" font-weight="700">Books - Rs 450</text>
+  </g>
+  <g class="float-b" filter="url(#shadow)">
+    <rect x="32" y="348" width="184" height="54" rx="15" fill="#fff"/>
+    <circle cx="57" cy="375" r="14" fill="url(#pink)"/>
+    <path d="M51 371h12v8H57l-4 3v-3h-2z" fill="#fff"/>
+    <text x="80" y="372" fill="#342d38" font-family="Arial,sans-serif" font-size="10" font-weight="700">Chat with the seller</text>
+    <text x="80" y="387" fill="#89818c" font-family="Arial,sans-serif" font-size="9">Pick up on campus</text>
+  </g>
+  <circle class="shine" cx="523" cy="111" r="3" fill="#ffd28a"/>
+  <path class="shine" d="M523 101v20m-10-10h20" stroke="#ffd28a" stroke-width="1.5"/>
+</svg>

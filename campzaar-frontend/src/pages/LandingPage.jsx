@@ -76,7 +76,13 @@ export default function LandingPage() {
           </div>
           <div className="hero-visual">
             <div className="hero-card-stack">
-              <div className="hero-main-card"><div className="hmc-img-placeholder"/></div>
+              <div className="hero-main-card">
+                <img
+                  className="hero-marketplace-art"
+                  src="/campus-marketplace.svg"
+                  alt="Animated showcase of books, headphones, and other campus marketplace listings"
+                />
+              </div>
               <div className="hero-float-card fc-1"><div className="fc-icon">📚</div><div><div className="fc-title">Books</div><div className="fc-sub">Browse listings</div></div></div>
               <div className="hero-float-card fc-2"><div className="fc-icon">🛵</div><div><div className="fc-title">Transport</div><div className="fc-sub">Rent by day</div></div></div>
             </div>

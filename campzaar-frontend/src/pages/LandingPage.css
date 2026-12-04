@@ -237,6 +237,18 @@
   border: 1px solid rgba(255,255,255,0.1);
 }
 
+.hero-marketplace-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-marketplace-art { display: none; }
+  .hero-main-card { background: linear-gradient(135deg, #2d1a0e 0%, #5c2030 40%, #8b1a2e 100%); }
+}
+
 .hmc-img-placeholder {
   width: 100%;
   height: 100%;
