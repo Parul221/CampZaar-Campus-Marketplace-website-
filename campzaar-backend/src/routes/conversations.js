@@ -40,52 +40,22 @@ router.get("/", auth, asyncHandler(async (req, res) => {
   const conversations = await Conversation.find({
     $or: [{ buyer_id: req.user.id }, { seller_id: req.user.id }],
   }).sort({ updated_at: -1, created_at: -1 }).lean();
-  const conversationIds = conversations.map((conversation) => conversation.id);
-  const otherUserIds = [...new Set(conversations.map((conversation) =>
-    conversation.buyer_id === req.user.id ? conversation.seller_id : conversation.buyer_id
-  ))];
-  const listingIds = [...new Set(conversations.map((conversation) => conversation.listing_id).filter(Boolean))];
-  const [messageSummaries, users, listings] = conversationIds.length
-    ? await Promise.all([
-      Message.aggregate([
-        { $match: { conversation_id: { $in: conversationIds } } },
-        { $sort: { created_at: -1 } },
-        {
-          $group: {
-            _id: "$conversation_id",
-            last_message: { $first: "$text" },
-            last_message_at: { $first: "$created_at" },
-            unread_count: {
-              $sum: {
-                $cond: [
-                  { $and: [{ $ne: ["$sender_id", req.user.id] }, { $eq: ["$read", false] }] },
-                  1,
-                  0,
-                ],
-              },
-            },
-          },
-        },
-      ]),
-      User.find({ id: { $in: otherUserIds } }).select("id username full_name avatar_url college").lean(),
-      Listing.find({ id: { $in: listingIds } }).select("id title price images status type").lean(),
-    ])
-    : [[], [], []];
-  const summariesByConversation = new Map(messageSummaries.map((summary) => [summary._id, summary]));
-  const usersById = new Map(users.map((user) => [user.id, user]));
-  const listingsById = new Map(listings.map((listing) => [listing.id, listing]));
-  const enriched = conversations.map((conversation) => {
-    const summary = summariesByConversation.get(conversation.id);
-    const otherUserId = conversation.buyer_id === req.user.id ? conversation.seller_id : conversation.buyer_id;
+  const enriched = await Promise.all(conversations.map(async (conversation) => {
+    const [lastMessage, unreadCount, otherUser, listing] = await Promise.all([
+      Message.findOne({ conversation_id: conversation.id }).sort({ created_at: -1 }).lean(),
+      Message.countDocuments({ conversation_id: conversation.id, sender_id: { $ne: req.user.id }, read: false }),
+      safeUser(conversation.buyer_id === req.user.id ? conversation.seller_id : conversation.buyer_id),
+      listingSummary(conversation.listing_id),
+    ]);
     return {
       ...safeConversation(conversation),
-      last_message: summary?.last_message || null,
-      last_message_at: summary?.last_message_at || null,
-      unread_count: summary?.unread_count || 0,
-      other_user: serialize(usersById.get(otherUserId) || null),
-      listing: serialize(listingsById.get(conversation.listing_id) || null),
+      last_message: lastMessage?.text || null,
+      last_message_at: lastMessage?.created_at || null,
+      unread_count: unreadCount,
+      other_user: otherUser,
+      listing,
     };
-  });
+  }));
   res.json(enriched);
 }));
 
@@ -99,15 +69,10 @@ router.get("/:id/messages", auth, asyncHandler(async (req, res) => {
     { $set: { read: true } }
   );
   const messages = await Message.find({ conversation_id: req.params.id }).sort({ created_at: 1 }).lean();
-  const senderIds = [...new Set(messages.map((message) => message.sender_id))];
-  const senders = await User.find({ id: { $in: senderIds } })
-    .select("id username full_name avatar_url college")
-    .lean();
-  const sendersById = new Map(senders.map((sender) => [sender.id, sender]));
-  res.json(messages.map((message) => ({
+  res.json(await Promise.all(messages.map(async (message) => ({
     ...serialize(message),
-    sender: serialize(sendersById.get(message.sender_id) || null),
-  })));
+    sender: await safeUser(message.sender_id),
+  }))));
 }));
 
 router.post("/", auth, asyncHandler(async (req, res) => {

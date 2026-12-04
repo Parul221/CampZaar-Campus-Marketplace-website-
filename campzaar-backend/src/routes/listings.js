@@ -34,27 +34,6 @@ async function enrichListing(row, userId) {
   return listing;
 }
 
-async function enrichListings(rows, userId) {
-  if (rows.length === 0) return [];
-  const sellerIds = [...new Set(rows.map((row) => row.seller_id))];
-  const listingIds = rows.map((row) => row.id);
-  const [sellers, likes] = await Promise.all([
-    User.find({ id: { $in: sellerIds } }).select("id username full_name college avatar_url verified rating rating_count").lean(),
-    userId
-      ? ListingLike.find({ user_id: userId, listing_id: { $in: listingIds } }).select("listing_id").lean()
-      : [],
-  ]);
-  const sellersById = new Map(sellers.map((seller) => [seller.id, seller]));
-  const likedIds = new Set(likes.map((like) => like.listing_id));
-
-  return rows.map((row) => {
-    const listing = serialize(row);
-    listing.seller = serialize(sellersById.get(row.seller_id) || null);
-    listing.liked = likedIds.has(row.id);
-    return listing;
-  });
-}
-
 router.get("/", optionalAuth, asyncHandler(async (req, res) => {
   const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
   const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
@@ -72,7 +51,7 @@ router.get("/", optionalAuth, asyncHandler(async (req, res) => {
     Listing.countDocuments(filter),
   ]);
   res.json({
-    listings: await enrichListings(rows, req.user?.id),
+    listings: await Promise.all(rows.map((row) => enrichListing(row, req.user?.id))),
     total,
     page,
     pages: Math.ceil(total / limit),
@@ -81,7 +60,7 @@ router.get("/", optionalAuth, asyncHandler(async (req, res) => {
 
 router.get("/user/:userId", optionalAuth, asyncHandler(async (req, res) => {
   const rows = await Listing.find({ seller_id: req.params.userId, status: { $ne: "removed" } }).sort({ created_at: -1 }).lean();
-  res.json(await enrichListings(rows, req.user?.id));
+  res.json(await Promise.all(rows.map((row) => enrichListing(row, req.user?.id))));
 }));
 
 router.get("/:id", optionalAuth, asyncHandler(async (req, res) => {
