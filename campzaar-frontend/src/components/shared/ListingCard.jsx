@@ -1,22 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, Eye, Star, Shield } from 'lucide-react';
+import { Heart, Eye, Star, Shield, Trash2 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { api } from '../../services/api';
 import './ListingCard.css';
 
-export default function ListingCard({ listing, variant = 'grid' }) {
+export default function ListingCard({ listing, variant = 'grid', onDelete }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [liked, setLiked] = useState(Boolean(listing.liked));
   const [liking, setLiking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [removed, setRemoved] = useState(false);
   const seller = listing.seller || {};
   const image = listing.images?.[0] || listing.image || 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=600&q=80';
   const price = Number(listing.price || 0);
+  const isOwner = user?.id && listing.seller_id === user.id;
 
   useEffect(() => {
     setLiked(Boolean(listing.liked));
   }, [listing.id, listing.liked]);
+
+  if (removed) return null;
 
   const discount = listing.original_price
     ? Math.round((1 - price / listing.original_price) * 100)
@@ -78,6 +84,34 @@ export default function ListingCard({ listing, variant = 'grid' }) {
           <Heart size={16} fill={liked ? 'currentColor' : 'none'} />
         </button>
 
+        {isOwner && (
+          <button
+            className="card-delete"
+            type="button"
+            aria-label={`Delete ${listing.title}`}
+            title="Delete listing"
+            disabled={deleting}
+            onKeyDown={event => event.stopPropagation()}
+            onClick={async event => {
+              event.stopPropagation();
+              if (!window.confirm(`Delete "${listing.title}"? This cannot be undone.`)) return;
+              setDeleting(true);
+              setDeleteError('');
+              try {
+                await api.deleteListing(listing.id);
+                setRemoved(true);
+                onDelete?.(listing.id);
+              } catch (error) {
+                setDeleteError(error.message || 'Unable to delete this listing.');
+              } finally {
+                setDeleting(false);
+              }
+            }}
+          >
+            <Trash2 size={15} />
+          </button>
+        )}
+
         {/* Views */}
         <div className="card-views">
           <Eye size={12} />
@@ -87,6 +121,7 @@ export default function ListingCard({ listing, variant = 'grid' }) {
 
       {/* Content */}
       <div className="card-content">
+        {deleteError && <p className="card-delete-error" role="alert">{deleteError}</p>}
         {/* Condition */}
         <div className="card-condition">{listing.condition}</div>
 

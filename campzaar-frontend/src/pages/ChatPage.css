@@ -472,6 +472,7 @@
 
 .chat-loading { display: flex; flex-direction: column; gap: 4px; padding: 8px; }
 .convo-skeleton { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--radius-md); }
+.chat-load-error { padding: 12px 16px; color: #b42318; font-size: 13px; }
 
 .no-chats {
   display: flex; flex-direction: column; align-items: center; gap: 6px;

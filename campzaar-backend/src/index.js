@@ -27,7 +27,7 @@ app.use(cors({
   allowedHeaders: ["Content-Type", "Authorization"],
   maxAge: 86400,
 }));
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "8mb" }));
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
@@ -48,6 +48,7 @@ app.use((req, res) => res.status(404).json({ error: "Route not found" }));
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
   if (error.code === 11000) return res.status(409).json({ error: "A record with these details already exists" });
+  if (error.type === "entity.too.large") return res.status(413).json({ error: "Uploaded images exceed the maximum request size" });
   if (error instanceof SyntaxError && Object.prototype.hasOwnProperty.call(error, "body")) {
     return res.status(400).json({ error: "Invalid JSON request body" });
   }

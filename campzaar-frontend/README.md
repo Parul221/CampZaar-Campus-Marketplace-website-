@@ -18,6 +18,10 @@ npm start
 
 The development server opens at `http://localhost:3000`.
 
+## Listing photos and chat
+
+Listing photos are selected from the device (JPG, PNG, or WebP). The browser resizes them before upload, and the API stores the processed images with the listing in MongoDB; up to five photos can be added. Buyers can start a seller conversation from a listing, which opens that thread directly in Messages. Messages are persisted over the API, with WebSockets used for live updates.
+
 ## Deploying the frontend to Vercel
 
 1. Import this repository in Vercel and set the project **Root Directory** to `campzaar-frontend`.

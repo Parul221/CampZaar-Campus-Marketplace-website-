@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Heart, MessageCircle, Share2, Shield, Star, MapPin, Eye, ChevronLeft, CheckCircle } from 'lucide-react';
+import { Heart, MessageCircle, Share2, Shield, Star, MapPin, Eye, ChevronLeft, CheckCircle, Trash2 } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../hooks/useAuth';
 import ListingCard from '../components/shared/ListingCard';
@@ -17,6 +17,7 @@ export default function ProductPage() {
   const [activeImg, setActiveImg] = useState(0);
   const [loading, setLoading] = useState(true);
   const [chatLoading, setChatLoading] = useState(false);
+  const [deletingListing, setDeletingListing] = useState(false);
   const [actionError, setActionError] = useState('');
 
   useEffect(() => {
@@ -49,12 +50,26 @@ export default function ProductPage() {
     setChatLoading(true);
     setActionError('');
     try {
-      await api.startConversation({ listing_id: id, seller_id: product.seller.id });
-      navigate('/chat');
+      const conversation = await api.startConversation({ listing_id: id, seller_id: product.seller.id });
+      navigate(`/chat?conversation=${encodeURIComponent(conversation.id)}`);
     } catch (err) {
       setActionError(err.message);
     } finally {
       setChatLoading(false);
+    }
+  };
+
+  const handleDeleteListing = async () => {
+    if (!window.confirm(`Delete "${product.title}"? This cannot be undone.`)) return;
+    setDeletingListing(true);
+    setActionError('');
+    try {
+      await api.deleteListing(id);
+      navigate('/profile');
+    } catch (err) {
+      setActionError(err.message || 'Unable to delete this listing.');
+    } finally {
+      setDeletingListing(false);
     }
   };
 
@@ -163,7 +178,16 @@ export default function ProductPage() {
               <div className="safety-badge"><Shield size={15} className="shield-icon"/><span>Meet safely on campus</span></div>
             </div>
 
-            {product.seller?.id !== user?.id && (
+            {product.seller?.id === user?.id ? (
+              <button
+                className="delete-listing-btn"
+                onClick={handleDeleteListing}
+                disabled={deletingListing}
+              >
+                <Trash2 size={17}/>
+                <span>{deletingListing ? 'Deleting...' : 'Delete your listing'}</span>
+              </button>
+            ) : (
               <div className="product-actions">
                 <button className="btn-primary chat-btn" onClick={handleChat} disabled={chatLoading}>
                   <MessageCircle size={18}/>

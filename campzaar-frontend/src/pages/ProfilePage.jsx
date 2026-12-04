@@ -176,8 +176,8 @@ export default function ProfilePage() {
     setError('');
     setNotice('');
     try {
-      await api.startConversation({ seller_id: targetId });
-      navigate('/chat');
+      const conversation = await api.startConversation({ seller_id: targetId });
+      navigate(`/chat?conversation=${encodeURIComponent(conversation.id)}`);
     } catch (chatError) {
       setError(chatError.message || 'Unable to start a conversation.');
       setChatLoading(false);
@@ -501,7 +501,15 @@ export default function ProfilePage() {
                 )}
               </div>
               {listings.length > 0 ? (
-                <div className="listings-grid">{listings.map(listing => <ListingCard key={listing.id} listing={listing} />)}</div>
+                <div className="listings-grid">
+                  {listings.map(listing => (
+                    <ListingCard
+                      key={listing.id}
+                      listing={listing}
+                      onDelete={deletedId => setListings(current => current.filter(item => item.id !== deletedId))}
+                    />
+                  ))}
+                </div>
               ) : (
                 <div className="profile-empty-state">
                   <div className="empty-icon"><Grid size={23} /></div>

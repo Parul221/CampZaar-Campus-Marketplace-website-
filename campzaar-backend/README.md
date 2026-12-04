@@ -28,6 +28,8 @@ The API listens on port `4000` by default. `GET /health` checks server availabil
 
 MongoDB stores users, listings, listing likes, startups, startup upvotes, reviews, conversations, and messages. The previous local SQLite file is no longer used and is not automatically migrated; export/import any data you need to keep before removing it.
 
+Listing photos are stored in the listing document as resized JPEG data URLs. The API accepts up to five photos per listing and allows request bodies up to 8 MB so those uploads can reach the database.
+
 ## Deploying the API to Render
 
 The repository root `render.yaml` defines the API service, health check, build/start commands, and production environment. In Render, create a **Blueprint** from this GitHub repository and provide:

@@ -92,6 +92,25 @@
   background: rgba(239, 68, 68, 0.15);
 }
 
+.card-delete {
+  position: absolute;
+  top: 46px;
+  right: 8px;
+  display: flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--bg-glass);
+  backdrop-filter: blur(8px);
+  color: var(--text-muted);
+  transition: color .2s, background .2s, transform .2s;
+}
+.card-delete:hover:not(:disabled) { color: #fff; background: #dc2626; transform: scale(1.08); }
+.card-delete:disabled { cursor: wait; opacity: .65; }
+.card-delete-error { margin: 0 0 8px; color: #dc2626; font-size: 12px; }
+
 .card-views {
   position: absolute;
   bottom: 8px;

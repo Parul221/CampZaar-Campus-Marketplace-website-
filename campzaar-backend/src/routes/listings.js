@@ -5,6 +5,8 @@ const { auth, optionalAuth } = require("../middleware/auth");
 const asyncHandler = require("../middleware/asyncHandler");
 
 const router = express.Router();
+const MAX_IMAGE_DATA_URL_LENGTH = 1_400_000;
+const imageDataUrlPattern = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const orderMap = {
   newest: { created_at: -1 },
   oldest: { created_at: 1 },
@@ -15,7 +17,9 @@ const orderMap = {
 const validImages = (images) => Array.isArray(images)
   && images.length <= 5
   && images.every((image) => {
-    if (typeof image !== "string" || image.length > 2048) return false;
+    if (typeof image !== "string") return false;
+    if (image.length <= MAX_IMAGE_DATA_URL_LENGTH && imageDataUrlPattern.test(image)) return true;
+    if (image.length > 2048) return false;
     try { return new URL(image).protocol === "https:"; } catch { return false; }
   });
 

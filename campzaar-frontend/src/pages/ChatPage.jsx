@@ -3,12 +3,14 @@ import { Send, Search, MoreVertical, Smile, Paperclip, ArrowLeft, Wifi, WifiOff 
 import { api } from '../services/api';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { useAuth } from '../hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import './ChatPage.css';
 
 export default function ChatPage() {
   const { user, token } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedConversationId = searchParams.get('conversation');
   const [conversations, setConversations] = useState([]);
   const [activeConvId, setActiveConvId] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -16,6 +18,8 @@ export default function ChatPage() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [messagesError, setMessagesError] = useState('');
   const [showConvoList, setShowConvoList] = useState(true);
   const [typingUsers, setTypingUsers] = useState({});
   const bottomRef = useRef(null);
@@ -55,16 +59,37 @@ export default function ChatPage() {
 
   useEffect(() => {
     if (!user) { navigate('/auth'); return; }
+    setLoading(true);
+    setLoadError('');
     api.getConversations()
-      .then(setConversations)
-      .catch(console.error)
+      .then(nextConversations => {
+        setConversations(nextConversations);
+        if (requestedConversationId) {
+          if (nextConversations.some(conversation => conversation.id === requestedConversationId)) {
+            setActiveConvId(requestedConversationId);
+            setShowConvoList(false);
+          } else {
+            setLoadError('That conversation could not be found in your inbox.');
+          }
+        }
+      })
+      .catch(error => {
+        console.error('Unable to load conversations:', error);
+        setLoadError(error.message || 'Unable to load your conversations.');
+      })
       .finally(() => setLoading(false));
-  }, [user, navigate]);
+  }, [user, navigate, requestedConversationId]);
 
   useEffect(() => {
     if (!activeConvId) return;
     setMessages([]);
-    api.getMessages(activeConvId).then(setMessages).catch(console.error);
+    setMessagesError('');
+    api.getMessages(activeConvId)
+      .then(setMessages)
+      .catch(error => {
+        console.error('Unable to load messages:', error);
+        setMessagesError(error.message || 'Unable to load messages for this conversation.');
+      });
     wsSend({ type: 'mark_read', conversation_id: activeConvId });
     setConversations(prev => prev.map(c => c.id === activeConvId ? { ...c, unread_count: 0 } : c));
   }, [activeConvId, wsSend]);
@@ -83,12 +108,6 @@ export default function ChatPage() {
       text, created_at: new Date().toISOString(), sender: user,
     };
     setMessages(prev => [...prev, optimistic]);
-    const sentOverSocket = connected && wsSend({ type: 'send_message', conversation_id: activeConvId, text });
-    if (sentOverSocket) {
-      setSending(false);
-      return;
-    }
-
     try {
       const saved = await api.sendMessage(activeConvId, text);
       setMessages(prev => prev.map(message => message.id === tempId ? saved : message));
@@ -142,7 +161,9 @@ export default function ChatPage() {
             </div>
           ))}
 
-          {!loading && conversations.length === 0 && (
+          {loadError && <p className="chat-load-error" role="alert">{loadError}</p>}
+
+          {!loading && !loadError && conversations.length === 0 && (
             <div className="no-chats">
               <span>💬</span>
               <p>No conversations yet</p>
@@ -208,6 +229,7 @@ export default function ChatPage() {
             )}
 
             <div className="messages-area">
+              {messagesError && <p className="chat-load-error" role="alert">{messagesError}</p>}
               {messages.length === 0 && (
                 <div className="messages-empty"><span>👋</span><p>Say hello!</p></div>
               )}
