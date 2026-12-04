@@ -33,8 +33,7 @@ export default function ChatPage() {
   const isSeller = activeConv?.seller_id === user?.id;
   const canCloseDeal = isSeller
     && activeConv?.status !== 'closed'
-    && activeConv?.listing?.type === 'sell'
-    && activeConv?.listing?.status === 'active';
+    && Boolean(activeConv?.listing_id && activeConv?.listing);
 
   const handleWsMessage = useCallback((msg) => {
     if (msg.type === 'new_message') {

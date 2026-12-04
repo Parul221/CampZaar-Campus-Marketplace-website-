@@ -111,6 +111,15 @@ router.post("/:id/close-sale", auth, asyncHandler(async (req, res) => {
   }
   if (!conversation.listing_id) return res.status(400).json({ error: "This conversation is not linked to a listing" });
 
+  const existingListing = await Listing.findOne({
+    id: conversation.listing_id,
+    seller_id: conversation.seller_id,
+  }).select("type status").lean();
+  if (!existingListing) return res.status(409).json({ error: "This listing is no longer available" });
+  if (existingListing.type !== "sell") {
+    return res.status(400).json({ error: "Only sale listings can be marked sold" });
+  }
+
   const listing = await Listing.findOneAndUpdate(
     {
       id: conversation.listing_id,
