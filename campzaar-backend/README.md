@@ -28,17 +28,16 @@ The API listens on port `4000` by default. `GET /health` checks server availabil
 
 MongoDB stores users, listings, listing likes, startups, startup upvotes, reviews, conversations, and messages. The previous local SQLite file is no longer used and is not automatically migrated; export/import any data you need to keep before removing it.
 
-## Deploying the API
+## Deploying the API to Render
 
-On a Node hosting provider (for example Render or Railway), configure:
+The repository root `render.yaml` defines the API service, health check, build/start commands, and production environment. In Render, create a **Blueprint** from this GitHub repository and provide:
 
-- Root directory: `campzaar-backend`
-- Build command: `npm install`
-- Start command: `npm start`
 - `MONGO_URI`: Atlas connection string
-- `JWT_SECRET`: a unique, long, randomly generated secret
-- `FRONTEND_URL`: exact deployed frontend origin (no path), such as `https://campzaar.example`
-- `NODE_ENV`: `production`
+- `FRONTEND_URL`: exact deployed frontend origin (no path), such as `https://campzaar-marketplace.vercel.app`
+
+Render generates `JWT_SECRET` for the service. Set `NODE_ENV=production` is already configured. After deployment, verify `https://<your-render-api-host>/health` returns `{"status":"ok"}`. If the Vercel domain changes, update `FRONTEND_URL` and redeploy the API.
+
+If configuring a Node service manually instead, use root directory `campzaar-backend`, build command `npm ci`, and start command `npm start`.
 
 The server uses the host-provided `PORT`, enables CORS only for the configured frontend origin(s), and serves WebSockets at `/ws`. Use the HTTPS/WSS URLs provided by your host.
 

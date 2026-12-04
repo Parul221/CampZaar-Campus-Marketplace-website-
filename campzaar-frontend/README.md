@@ -18,4 +18,12 @@ npm start
 
 The development server opens at `http://localhost:3000`.
 
-For production, set the API and WebSocket URLs to the deployed backend (`https://.../api` and `wss://.../ws`) in the frontend host's build environment, then rebuild the app.
+## Deploying the frontend to Vercel
+
+1. Import this repository in Vercel and set the project **Root Directory** to `campzaar-frontend`.
+2. Select Create React App (or configure `npm run build` with `build` as the output directory).
+3. Add `REACT_APP_API_URL=https://<your-render-api-host>/api` to the Production environment. Optionally add `REACT_APP_WS_URL=wss://<your-render-api-host>/ws`; when omitted, the app derives the secure WebSocket URL from `REACT_APP_API_URL`.
+4. Deploy and copy the frontend's exact production origin, for example `https://campzaar-marketplace.vercel.app`.
+5. Set that origin as `FRONTEND_URL` in the Render API service. If using a custom frontend domain, include its exact origin too, comma-separated.
+
+The root `vercel.json` rewrite supports direct navigation and refresh on React Router routes. These `REACT_APP_*` values are embedded at build time; redeploy after changing them. Do not put database credentials or `JWT_SECRET` in Vercel.
