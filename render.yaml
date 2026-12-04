@@ -14,9 +14,5 @@ services:
         generateValue: true
       - key: FRONTEND_URL
         sync: false
-      - key: RESEND_API_KEY
-        sync: false
-      - key: EMAIL_FROM
-        sync: false
       - key: NODE_ENV
         value: production

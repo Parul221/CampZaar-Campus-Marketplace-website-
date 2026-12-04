@@ -76,27 +76,12 @@ const reviewSchema = new mongoose.Schema({
   text: { type: String, required: true, trim: true },
 }, timestamps);
 
-const saleConfirmationSchema = new mongoose.Schema({
-  id: { type: String, required: true },
-  status: { type: String, enum: ["pending", "completed", "expired", "delivery_failed", "failed"], required: true },
-  requested_at: { type: Date, required: true },
-  expires_at: { type: Date, required: true },
-  completed_at: { type: Date, default: null },
-  buyer_otp_hash: { type: String, default: null },
-  seller_otp_hash: { type: String, default: null },
-  buyer_verified_at: { type: Date, default: null },
-  seller_verified_at: { type: Date, default: null },
-  buyer_attempts: { type: Number, default: 0 },
-  seller_attempts: { type: Number, default: 0 },
-}, { _id: false });
-
 const conversationSchema = new mongoose.Schema({
   id: idField(),
   listing_id: { type: String, default: null },
   buyer_id: { type: String, required: true },
   seller_id: { type: String, required: true },
   status: { type: String, enum: ["open", "closed"], default: "open" },
-  sale_confirmation: { type: saleConfirmationSchema, default: null },
 }, timestamps);
 conversationSchema.index({ listing_id: 1, buyer_id: 1, seller_id: 1 }, { unique: true });
 
@@ -135,6 +120,10 @@ module.exports = {
     await Promise.all(Object.values(module.exports)
       .filter((value) => value && typeof value.init === "function")
       .map((model) => model.init()));
+    await module.exports.Conversation.collection.updateMany(
+      { sale_confirmation: { $exists: true } },
+      { $unset: { sale_confirmation: "" } }
+    );
   },
   User: model("User", userSchema),
   Listing: model("Listing", listingSchema),

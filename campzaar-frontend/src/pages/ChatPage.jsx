@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Send, Search, Smile, Paperclip, ArrowLeft, Wifi, WifiOff, ShieldCheck, CheckCircle } from 'lucide-react';
+import { Send, Search, Smile, Paperclip, ArrowLeft, Wifi, WifiOff, CheckCircle } from 'lucide-react';
 import { api } from '../services/api';
 import { useWebSocket } from '../hooks/useWebSocket';
 import { useAuth } from '../hooks/useAuth';
@@ -20,9 +20,8 @@ export default function ChatPage() {
   const [sendError, setSendError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [messagesError, setMessagesError] = useState('');
-  const [saleCode, setSaleCode] = useState('');
-  const [saleActionBusy, setSaleActionBusy] = useState(false);
-  const [saleError, setSaleError] = useState('');
+  const [closeDealBusy, setCloseDealBusy] = useState(false);
+  const [closeDealError, setCloseDealError] = useState('');
   const [showConvoList, setShowConvoList] = useState(true);
   const [typingUsers, setTypingUsers] = useState({});
   const bottomRef = useRef(null);
@@ -31,17 +30,11 @@ export default function ChatPage() {
 
   const activeConv = conversations.find(c => c.id === activeConvId);
   const otherUser = activeConv?.other_user;
-  const saleConfirmation = activeConv?.sale_confirmation;
   const isSeller = activeConv?.seller_id === user?.id;
-  const isBuyer = activeConv?.buyer_id === user?.id;
-  const hasVerifiedSale = isBuyer
-    ? Boolean(saleConfirmation?.buyer_verified)
-    : isSeller && Boolean(saleConfirmation?.seller_verified);
-  const canStartSaleConfirmation = isSeller
+  const canCloseDeal = isSeller
     && activeConv?.status !== 'closed'
     && activeConv?.listing?.type === 'sell'
-    && activeConv?.listing?.status === 'active'
-    && !['completed', 'failed'].includes(saleConfirmation?.status);
+    && activeConv?.listing?.status === 'active';
 
   const handleWsMessage = useCallback((msg) => {
     if (msg.type === 'new_message') {
@@ -67,16 +60,15 @@ export default function ChatPage() {
       setTypingUsers(t => ({ ...t, [msg.conversation_id]: msg.userId }));
       setTimeout(() => setTypingUsers(t => { const n = { ...t }; delete n[msg.conversation_id]; return n; }), 2500);
     }
-    if (msg.type === 'sale_confirmation_updated' || msg.type === 'sale_completed') {
+    if (msg.type === 'conversation_closed') {
       const update = msg.data;
       setConversations(prev => prev.map(conversation =>
         conversation.id === update.conversation_id
           ? {
               ...conversation,
               status: update.conversation_status,
-              sale_confirmation: update.sale_confirmation,
-              listing: update.conversation_status === 'closed'
-                ? { ...conversation.listing, status: 'sold' }
+              listing: update.listing_status === 'sold'
+                ? { ...conversation.listing, status: update.listing_status }
                 : conversation.listing,
             }
           : conversation
@@ -125,53 +117,28 @@ export default function ChatPage() {
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
   useEffect(() => {
-    setSaleCode('');
-    setSaleError('');
+    setCloseDealError('');
   }, [activeConvId]);
 
-  const startSaleConfirmation = async () => {
-    if (!activeConvId || saleActionBusy) return;
-    setSaleActionBusy(true);
-    setSaleError('');
+  const closeDeal = async () => {
+    if (!activeConvId || closeDealBusy || !window.confirm('Mark this item as sold and close this chat?')) return;
+    setCloseDealBusy(true);
+    setCloseDealError('');
     try {
-      const result = await api.startSaleConfirmation(activeConvId);
-      setConversations(prev => prev.map(conversation =>
-        conversation.id === activeConvId
-          ? { ...conversation, status: result.conversation_status, sale_confirmation: result.sale_confirmation }
-          : conversation
-      ));
-      setSaleCode('');
-    } catch (error) {
-      setSaleError(error.message || 'Unable to send sale confirmation codes.');
-    } finally {
-      setSaleActionBusy(false);
-    }
-  };
-
-  const verifySaleConfirmation = async event => {
-    event.preventDefault();
-    if (!activeConvId || saleActionBusy) return;
-    setSaleActionBusy(true);
-    setSaleError('');
-    try {
-      const result = await api.verifySaleConfirmation(activeConvId, saleCode);
+      const result = await api.closeSale(activeConvId);
       setConversations(prev => prev.map(conversation =>
         conversation.id === activeConvId
           ? {
               ...conversation,
               status: result.conversation_status,
-              sale_confirmation: result.sale_confirmation,
-              listing: result.conversation_status === 'closed'
-                ? { ...conversation.listing, status: 'sold' }
-                : conversation.listing,
+              listing: { ...conversation.listing, status: result.listing_status },
             }
           : conversation
       ));
-      setSaleCode('');
     } catch (error) {
-      setSaleError(error.message || 'Unable to verify this code.');
+      setCloseDealError(error.message || 'Unable to close this deal.');
     } finally {
-      setSaleActionBusy(false);
+      setCloseDealBusy(false);
     }
   };
 
@@ -253,7 +220,7 @@ export default function ChatPage() {
           {conversations.map(conv => (
             <button
               key={conv.id}
-              className={`convo-item ${activeConvId === conv.id ? 'active' : ''}`}
+              className={`convo-item ${activeConvId === conv.id ? 'active' : ''} ${conv.status === 'closed' ? 'closed' : ''}`}
               onClick={() => { setActiveConvId(conv.id); setShowConvoList(false); }}
             >
               <div className="convo-avatar-wrap">
@@ -273,7 +240,7 @@ export default function ChatPage() {
                   {conv.unread_count > 0 && <span className="unread-badge">{conv.unread_count}</span>}
                 </div>
                 {conv.listing && <span className="convo-item-label">📦 {conv.listing.title}</span>}
-                {conv.status === 'closed' && <span className="convo-closed-label">Sale confirmed · closed</span>}
+                {conv.status === 'closed' && <span className="convo-closed-label">Deal closed · sold</span>}
               </div>
             </button>
           ))}
@@ -296,18 +263,14 @@ export default function ChatPage() {
                 </div>
               </div>
               <div className="chat-header-actions">
-                {canStartSaleConfirmation && (
+                {canCloseDeal && (
                   <button
                     className="mark-sold-btn"
-                    onClick={startSaleConfirmation}
-                    disabled={saleActionBusy}
+                    onClick={closeDeal}
+                    disabled={closeDealBusy}
                   >
-                    <ShieldCheck size={16}/>
-                    <span>
-                      {saleActionBusy ? 'Sending...' : saleConfirmation?.status === 'pending'
-                        ? 'Resend codes' : saleConfirmation?.status === 'delivery_failed'
-                          ? 'Retry codes' : 'Mark item as sold'}
-                    </span>
+                    <CheckCircle size={16}/>
+                    <span>{closeDealBusy ? 'Closing deal...' : 'End deal · mark sold'}</span>
                   </button>
                 )}
               </div>
@@ -321,57 +284,7 @@ export default function ChatPage() {
               </div>
             )}
 
-            {saleConfirmation && saleConfirmation.status !== 'completed' && (
-              <section className={`sale-confirmation-panel ${saleConfirmation.status === 'failed' ? 'is-error' : ''}`}>
-                <div className="sale-confirmation-copy">
-                  <strong>
-                    {saleConfirmation.status === 'pending' ? 'Confirm this sale' : 'Sale confirmation'}
-                  </strong>
-                  <span>
-                    {saleConfirmation.status === 'pending'
-                      ? 'Separate six-digit codes were sent to the buyer and seller. Enter the code sent to your email.'
-                      : saleConfirmation.status === 'expired'
-                        ? 'These codes expired. The seller can send new ones.'
-                        : saleConfirmation.status === 'delivery_failed'
-                          ? 'Email delivery failed. The seller can retry sending the codes.'
-                          : 'This listing is no longer available for this sale confirmation.'}
-                  </span>
-                  {saleConfirmation.status === 'pending' && (
-                    <div className="sale-confirmation-status">
-                      <span>{saleConfirmation.buyer_verified ? '✓ Buyer confirmed' : '○ Buyer pending'}</span>
-                      <span>{saleConfirmation.seller_verified ? '✓ Seller confirmed' : '○ Seller pending'}</span>
-                    </div>
-                  )}
-                  {saleConfirmation.status === 'pending' && hasVerifiedSale && (
-                    <span className="sale-waiting-message">You confirmed. Waiting for the other participant.</span>
-                  )}
-                </div>
-                {saleConfirmation.status === 'pending' && !hasVerifiedSale && (
-                  <form className="sale-code-form" onSubmit={verifySaleConfirmation}>
-                    <label className="sale-code-label" htmlFor="sale-confirmation-code">Your email code</label>
-                    <div className="sale-code-controls">
-                      <input
-                        id="sale-confirmation-code"
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        pattern="[0-9]{6}"
-                        maxLength={6}
-                        value={saleCode}
-                        onChange={event => setSaleCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="6-digit code"
-                        aria-label="Six-digit sale confirmation code"
-                        required
-                      />
-                      <button type="submit" disabled={saleActionBusy || saleCode.length !== 6}>
-                        {saleActionBusy ? 'Checking...' : 'Confirm'}
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </section>
-            )}
-            {saleError && <p className="sale-action-error" role="alert">{saleError}</p>}
+            {closeDealError && <p className="sale-action-error" role="alert">{closeDealError}</p>}
 
             <div className="messages-area">
               {messagesError && <p className="chat-load-error" role="alert">{messagesError}</p>}
@@ -416,7 +329,7 @@ export default function ChatPage() {
             {activeConv.status === 'closed' ? (
               <div className="chat-closed-notice" role="status">
                 <CheckCircle size={18}/>
-                <span>Sale confirmed by both participants. This chat is closed; the message history remains available.</span>
+                <span>This deal is closed and the item is marked sold. The chat history remains available.</span>
               </div>
             ) : (
               <>

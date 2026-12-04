@@ -20,7 +20,7 @@ The development server opens at `http://localhost:3000`.
 
 ## Listing photos and chat
 
-Listing photos are selected from the device (JPG, PNG, or WebP). The browser resizes them before upload, and the API stores the processed images with the listing in MongoDB; up to five photos can be added. Buyers can start a seller conversation from a listing, which opens that thread directly in Messages. Messages are persisted over the API, with WebSockets used for live updates. In a listing chat, the seller can initiate a sale confirmation; each participant must verify their own emailed OTP before the listing is marked sold and the conversation closes. This requires the backend email settings described in [the backend setup guide](../campzaar-backend/README.md#sale-confirmation-emails).
+Listing photos are selected from the device (JPG, PNG, or WebP). The browser resizes them before upload, and the API stores the processed images with the listing in MongoDB; up to five photos can be added. Buyers can start a seller conversation from a listing, which opens that thread directly in Messages. Messages are persisted over the API, with WebSockets used for live updates. In a listing chat, the seller can end the deal; the listing is marked sold, the chat closes, and the closed conversation remains visible in a muted style.
 
 ## Deploying the frontend to Vercel
 

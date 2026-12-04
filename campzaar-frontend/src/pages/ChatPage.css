@@ -74,6 +74,18 @@
   border-color: var(--border);
 }
 
+.convo-item.closed {
+  background: var(--bg-overlay);
+  color: var(--text-muted);
+}
+.convo-item.closed:hover,
+.convo-item.closed.active { background: var(--border); }
+.convo-item.closed .convo-avatar { filter: grayscale(1); opacity: .7; }
+.convo-item.closed .convo-name,
+.convo-item.closed .convo-preview,
+.convo-item.closed .convo-time,
+.convo-item.closed .convo-item-label { color: var(--text-muted); }
+
 .convo-avatar-wrap { position: relative; flex-shrink: 0; }
 
 .convo-avatar {
@@ -266,43 +278,6 @@
 .context-label { font-weight: 500; }
 .context-item { color: var(--brand-purple); font-weight: 600; }
 
-.sale-confirmation-panel {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(210px, 280px);
-  align-items: center;
-  gap: 18px;
-  padding: 14px 24px;
-  border-bottom: 1px solid var(--border);
-  background: rgba(16, 185, 129, .06);
-}
-.sale-confirmation-panel.is-error { background: rgba(239, 68, 68, .06); }
-.sale-confirmation-copy { display: flex; flex-direction: column; gap: 5px; }
-.sale-confirmation-copy > strong { color: var(--text-primary); font-size: 14px; }
-.sale-confirmation-copy > span { color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
-.sale-confirmation-status { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 3px; color: var(--text-secondary); font-size: 11px; }
-.sale-waiting-message { color: #047857 !important; font-weight: 600; }
-.sale-code-label { display: block; margin-bottom: 5px; color: var(--text-secondary); font-size: 11px; font-weight: 600; }
-.sale-code-controls { display: flex; gap: 7px; }
-.sale-code-controls input {
-  min-width: 0;
-  flex: 1;
-  padding: 9px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  color: var(--text-primary);
-  font-size: 14px;
-  letter-spacing: .12em;
-}
-.sale-code-controls button {
-  padding: 0 13px;
-  border-radius: var(--radius-md);
-  background: #059669;
-  color: white;
-  font-size: 12px;
-  font-weight: 700;
-}
-.sale-code-controls button:disabled { cursor: not-allowed; opacity: .55; }
 .sale-action-error { padding: 7px 24px; color: #b42318; background: var(--bg-card); font-size: 12px; }
 .chat-closed-notice {
   display: flex;
@@ -311,13 +286,13 @@
   gap: 9px;
   padding: 15px 20px;
   border-top: 1px solid var(--border);
-  background: var(--bg-card);
-  color: #047857;
+  background: var(--bg-overlay);
+  color: var(--text-muted);
   font-size: 13px;
   font-weight: 600;
   text-align: center;
 }
-.convo-closed-label { display: block; margin-top: 3px; color: #047857; font-size: 10px; font-weight: 600; }
+.convo-closed-label { display: block; margin-top: 3px; color: var(--text-muted); font-size: 10px; font-weight: 600; }
 
 /* Messages */
 .messages-area {
@@ -528,8 +503,6 @@
   .back-to-list { display: flex; }
   .chat-page { height: calc(100vh - var(--nav-height)); }
   .chat-header { gap: 8px; padding: 12px 14px; }
-  .sale-confirmation-panel { grid-template-columns: 1fr; gap: 12px; padding: 13px 16px; }
-  .sale-code-controls { max-width: 360px; }
 }
 
 /* ── WebSocket & new additions ── */

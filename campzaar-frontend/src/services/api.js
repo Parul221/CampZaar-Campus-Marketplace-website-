@@ -56,8 +56,7 @@ export const api = {
   getMessages: (convId) => request('GET', `/conversations/${convId}/messages`),
   startConversation: (body) => request('POST', '/conversations', body),
   sendMessage: (convId, text) => request('POST', `/conversations/${convId}/messages`, { text }),
-  startSaleConfirmation: (convId) => request('POST', `/conversations/${convId}/sale-confirmation`, {}),
-  verifySaleConfirmation: (convId, code) => request('POST', `/conversations/${convId}/sale-confirmation/verify`, { code }),
+  closeSale: (convId) => request('POST', `/conversations/${convId}/close-sale`, {}),
 
   // Rentals
   getRentalAvailability: (listingId, month) => request('GET', `/rentals/availability/${listingId}?month=${encodeURIComponent(month)}`, null, false),
