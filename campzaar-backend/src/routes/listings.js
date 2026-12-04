@@ -119,6 +119,9 @@ router.put("/:id", auth, asyncHandler(async (req, res) => {
   if (status !== undefined && !["active", "sold", "removed"].includes(status)) {
     return res.status(400).json({ error: "Invalid listing status" });
   }
+  if (status === "sold") {
+    return res.status(400).json({ error: "Complete sale confirmation in a buyer conversation to mark this listing sold" });
+  }
   if (images !== undefined && !validImages(images)) {
     return res.status(400).json({ error: "Use up to 5 secure HTTPS image URLs" });
   }

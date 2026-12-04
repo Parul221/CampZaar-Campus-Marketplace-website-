@@ -30,6 +30,12 @@ MongoDB stores users, listings, listing likes, startups, startup upvotes, review
 
 Listing photos are stored in the listing document as resized JPEG data URLs. The API accepts up to five photos per listing and allows request bodies up to 8 MB so those uploads can reach the database.
 
+## Sale confirmation emails
+
+The seller can start a sale confirmation from a listing conversation. The API sends a separate six-digit OTP to each participant through Resend; both must enter their own code within 10 minutes before the listing is marked sold and that conversation is closed. Codes are HMAC-hashed in MongoDB, expire after 10 minutes, and allow at most five attempts per participant.
+
+Create and verify a sender domain in Resend, then configure `RESEND_API_KEY` and `EMAIL_FROM` in the backend environment. `EMAIL_FROM` must use the verified sender address, for example `CampZaar <no-reply@your-verified-domain.com>`. The repository does not contain these values. On Render, set them in the `campzaar-api` service's Environment settings. If they are missing, the confirmation endpoint returns a configuration error rather than exposing or bypassing the OTP.
+
 ## Deploying the API to Render
 
 The repository root `render.yaml` defines the API service, health check, build/start commands, and production environment. In Render, create a **Blueprint** from this GitHub repository and provide:
@@ -56,7 +62,7 @@ Build the `campzaar-frontend` app with `npm install` and `npm run build`. After 
 
 - `/api/auth`: register, login, current user, profile updates
 - `/api/listings`: search, pagination, listing CRUD, and likes
-- `/api/conversations`: conversations and messages (HTTP fallback)
+- `/api/conversations`: conversations, messages, and two-party email OTP sale confirmation
 - `/api/rentals`: date availability and renter/owner booking requests
 - `/api/users`: public profile and reviews
 - `/api/startups`: startup directory, submissions, and upvotes

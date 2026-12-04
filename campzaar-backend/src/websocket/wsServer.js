@@ -110,6 +110,7 @@ async function handleMessage(ws, raw, getUserId, setUserId) {
     if (conversation.buyer_id !== userId && conversation.seller_id !== userId) {
       return send(ws, { type: "error", message: "Forbidden" });
     }
+    if (conversation.status === "closed") return send(ws, { type: "error", message: "This conversation is closed" });
 
     const savedMessage = await Message.create({
       id: uuid(),
@@ -142,7 +143,7 @@ async function handleMessage(ws, raw, getUserId, setUserId) {
 
   if (message.type === "typing") {
     const conversation = await Conversation.findOne({ id: message.conversation_id }).lean();
-    if (!conversation || (conversation.buyer_id !== userId && conversation.seller_id !== userId)) return;
+    if (!conversation || conversation.status === "closed" || (conversation.buyer_id !== userId && conversation.seller_id !== userId)) return;
     const otherId = conversation.buyer_id === userId ? conversation.seller_id : conversation.buyer_id;
     broadcast([otherId], { type: "typing", conversation_id: conversation.id, userId });
   }
