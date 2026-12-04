@@ -114,30 +114,27 @@ router.post("/:id/close-sale", auth, asyncHandler(async (req, res) => {
   const existingListing = await Listing.findOne({
     id: conversation.listing_id,
     seller_id: conversation.seller_id,
-  }).select("type status").lean();
-  if (!existingListing) return res.status(409).json({ error: "This listing is no longer available" });
-  if (existingListing.type !== "sell") {
-    return res.status(400).json({ error: "Only sale listings can be marked sold" });
-  }
+  }).select("status sold_conversation_id").lean();
+  if (!existingListing) return res.status(404).json({ error: "This listing was not found for your account" });
 
   const listing = await Listing.findOneAndUpdate(
     {
       id: conversation.listing_id,
       seller_id: conversation.seller_id,
-      type: "sell",
       status: "active",
     },
     { $set: { status: "sold", sold_conversation_id: conversation.id } },
     { new: true }
   ).lean();
-  const alreadySoldInThisConversation = listing || await Listing.exists({
+  const currentListing = listing || await Listing.findOne({
     id: conversation.listing_id,
     seller_id: conversation.seller_id,
-    status: "sold",
-    sold_conversation_id: conversation.id,
-  });
-  if (!alreadySoldInThisConversation) {
-    return res.status(409).json({ error: "This listing is no longer available to mark as sold" });
+  }).select("status sold_conversation_id").lean();
+  const alreadySoldInThisConversation = currentListing?.status === "sold"
+    && currentListing.sold_conversation_id === conversation.id;
+  if (!listing && !alreadySoldInThisConversation) {
+    const status = currentListing?.status || "unavailable";
+    return res.status(409).json({ error: `This listing is ${status} and cannot be marked sold` });
   }
 
   await Conversation.updateOne(
